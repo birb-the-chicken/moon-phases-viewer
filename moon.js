@@ -1,67 +1,57 @@
-<file>
 /* moon.js */
+// get elements
 const canvas = document.getElementById('moonCanvas');
 const ctx = canvas.getContext('2d');
 const slider = document.getElementById('daySlider');
-const labelEl = document.getElementById('phaseLabel');
 
-const R = 100;
-const cx = 150;
-const cy = 150;
+const radius = 120;
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
 
-// 8 phase names for quarter steps
-const names = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'];
+// simple phase names for 0..14
+const phaseNames = [
+  'new', 'waxing crescent', 'first quarter', 'waxing gibbous',
+  'full', 'waning gibbous', 'last quarter', 'waning crescent'
+];
 
-function getPhase(d) {
-  // d is day offset from today: -14..14
-  const p = (d / 14) * 0.5; // fraction of cycle
-  return p;
+function getPhaseName(phase) {
+  // 0..1 -> 0..1 mapping
+  const idx = Math.round(phase * 7);
+  return phaseNames[idx % 8];
 }
 
-function draw(d) {
-  ctx.clearRect(0, 0, 300, 300);
-  const angle = getPhase(d) * Math.PI * 2;
-  // draw dark moon
-  ctx.fillStyle = '#333';
+function drawPhase(offset) {
+  // offset 0 = new moon, -14 = waxing, +14 = waning
+  const phase = (offset + 14) / 28; // 0..1
+  const lightRadius = radius;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // full moon
+  ctx.fillStyle = '#f0f0f0';
   ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, Math.PI*2);
-  ctx.fill();
-  
-  // draw lit part using a clip and offset circle
-  // For a phase at angle t (0=new, 0.5=full), the terminator is a vertical line offset by cos(t*PI) * R? 
-  // Standard approach: lit side is a semicircle plus/minus a half-ellipse.
-  // Simplified: use two circles. The lit area is the intersection of the moon circle and a circle 
-  // offset by 2*R*cos(theta) where theta is the phase angle? 
-  
-  // Let's use the "two overlapping circles" method.
-  // Shift = R * cos(phase * 2 * PI)
-  // Actually, for a waxing moon, the light is on the right. 
-  
-  // Better visual approximation:
-  // 1. Draw the full moon (light color)
-  // 2. Draw the shadow using a path: A semicircle on the "dark" side, and an ellipse for the terminator.
-  
-  // Let's try the standard canvas way:
-  ctx.save();
-  ctx.clearRect(0,0,300,300);
-  
-  // Background dark circle (shadow base)
-  ctx.fillStyle = '#222';
-  ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, Math.PI*2);
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
   ctx.fill();
 
-  // Lit area
-  ctx.fillStyle = '#eee';
-  
-  // We construct the lit shape manually
-  // If d is 0..1 (0=new, 0.5=full, 1=new)
-  // Let's map offset -14..14 to 0..1
-  const phase = (d + 14) / 28; 
-  // 0 = new, 0.5 = full
-  
-  // Calculate offset of the terminator ellipse semi-axis
-  // r = R * cos(2 * PI * phase) 
-  // This gives the horizontal position of the terminator.
-  
-  // Simplified robust method for
+  // dark part
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  // shift by phase * PI horizontally
+  const shiftX = (phase - 0.5) * 2 * radius;
+  ctx.arc(centerX + shiftX, centerY, lightRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // phase label
+  ctx.fillStyle = '#fff';
+  ctx.font = '18px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(getPhaseName(phase), centerX, centerY + radius + 30);
+}
+
+// initial draw
+drawPhase(0);
+
+slider.addEventListener('input', () => {
+  const val = parseInt(slider.value, 10);
+  drawPhase(val);
+});
