@@ -61,75 +61,72 @@ function drawStars() {
 // -----------------------------------------------------
 // draw moon for fraction f (0 = new, 1 = new again)
 function drawPhase(f) {
+  // clear background
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // sky background
   ctx.fillStyle = '#111';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // stars
+  // stars (twinkling)
   drawStars();
 
-  // full moon disc in shadow colour
+  // dark moon disc
   ctx.fillStyle = '#2b2b33';
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
 
-  // lit part – using ellipse to cut the disc
+  // illuminated portion using ellipse clip
   const angle = 2 * Math.PI * f; // 0..2π
-  const waxing = f < 0.5; // true when right side lit
+  const waxing = f < 0.5; // right side lit when waxing
   const cosA = Math.cos(angle);
   const rx = radius * Math.abs(cosA);
 
   ctx.fillStyle = '#f0f0f0';
   ctx.beginPath();
-  // outer arc – start at top, go half way depending on waxing
+  // outer arc – half moon silhouette
   ctx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
-  // terminator ellipse – draws the curved edge of illumination
+  // terminator ellipse
   ctx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing);
   ctx.closePath();
   ctx.fill();
 }
 
 // -----------------------------------------------------
-// UI handling
-function show(offset) {
+// UI handling & animation loop (continuous for star twinkle)
+let targetF = 0; // desired phase fraction
+let currentF = 0; // interpolated phase
+
+function updateLabel(offset, f) {
   const date = new Date(Date.now() + offset * DAY);
-  const f = moonAge(date);
   const lit = Math.round((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
-  drawPhase(f);
   const when = offset === 0 ? 'today' : (offset > 0 ? '+' : '') + offset + ' days';
   label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${lit}% lit`;
 }
 
-let animationId = null;
-let targetF = 0;
-let currentF = 0;
-function animate() {
-  const diff = targetF - currentF;
-  if (Math.abs(diff) < 0.001) {
-    currentF = targetF;
-    cancelAnimationFrame(animationId);
-    animationId = null;
-    drawPhase(currentF);
-    return;
-  }
-  currentF += diff * 0.1; // easing factor
-  drawPhase(currentF);
-  animationId = requestAnimationFrame(animate);
-}
-
 function handleSlider() {
   const offset = parseInt(slider.value, 10);
-  const date = new Date(Date.now() + offset * DAY);
-  targetF = moonAge(date);
-  if (!animationId) animationId = requestAnimationFrame(animate);
-  const lit = Math.round((1 - Math.cos(2 * Math.PI * targetF)) / 2 * 100);
-  const when = offset === 0 ? 'today' : (offset > 0 ? '+' : '') + offset + ' days';
-  label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(targetF)}, ${lit}% lit`;
+  targetF = moonAge(new Date(Date.now() + offset * DAY));
+  updateLabel(offset, targetF);
 }
 
-// initial load
-show(0);
+function renderLoop() {
+  // ease currentF toward targetF
+  const diff = targetF - currentF;
+  if (Math.abs(diff) > 0.001) {
+    currentF += diff * 0.1; // easing factor
+  } else {
+    currentF = targetF;
+  }
+  drawPhase(currentF);
+  requestAnimationFrame(renderLoop);
+}
+
+// initial state
+const initOffset = 0;
+slider.value = initOffset;
+currentF = targetF = moonAge(new Date());
+updateLabel(initOffset, targetF);
+requestAnimationFrame(renderLoop);
+
+// events
 slider.addEventListener('input', handleSlider);
