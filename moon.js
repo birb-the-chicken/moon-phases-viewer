@@ -1,21 +1,24 @@
 /* moon.js */
-// grab elements
-const canvas = document.getElementById('moonCanvas');
-const ctx = canvas.getContext('2d');
+// Grab elements
+const moonCanvas = document.getElementById('moonCanvas');
+const starCanvas = document.getElementById('starCanvas');
+const moonCtx = moonCanvas.getContext('2d');
+const starCtx = starCanvas.getContext('2d');
 const slider = document.getElementById('daySlider');
 const label = document.getElementById('phaseLabel');
+const resetBtn = document.getElementById('resetBtn');
 
 const radius = 120;
-const cx = canvas.width / 2;
-const cy = canvas.height / 2;
+const cx = moonCanvas.width / 2;
+const cy = moonCanvas.height / 2;
 
-// lunar constants
+// Lunar constants
 const SYNODIC = 29.530588853; // days per cycle
-const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14); // known new moon
+const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14); // known new moon (UTC)
 const DAY = 86400000; // ms per day
 
 // -----------------------------------------------------
-// helpers
+// Helpers
 function moonAge(date) {
   const days = (date.getTime() - KNOWN_NEW) / DAY;
   return ((days % SYNODIC) + SYNODIC) % SYNODIC / SYNODIC; // 0..1
@@ -35,60 +38,73 @@ function phaseName(f) {
 }
 
 // -----------------------------------------------------
-// star field (twinkle)
-const STAR_COUNT = 120;
+// Star field (twinkle) – drawn on its own canvas
+const STAR_COUNT = 150;
 const stars = [];
 for (let i = 0; i < STAR_COUNT; i++) {
   stars.push({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: Math.random() * 1.5 + 0.5,
-    baseAlpha: Math.random() * 0.6 + 0.2,
+    x: Math.random() * starCanvas.width,
+    y: Math.random() * starCanvas.height,
+    r: Math.random() * 1.2 + 0.3,
+    baseAlpha: Math.random() * 0.5 + 0.2,
     phase: Math.random() * Math.PI * 2
   });
 }
 function drawStars() {
-  const time = performance.now() / 1000;
+  starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+  const t = performance.now() / 1000;
   stars.forEach(s => {
-    const alpha = s.baseAlpha + 0.3 * Math.sin(time * 2 + s.phase);
-    ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fill();
+    const alpha = s.baseAlpha + 0.25 * Math.sin(t * 2 + s.phase);
+    starCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+    starCtx.beginPath();
+    starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    starCtx.fill();
   });
 }
 
 // -----------------------------------------------------
-// draw moon for fraction f (0 = new, 1 = new again)
+// Draw moon for fraction f (0 = new, 1 = new again)
 function drawPhase(f) {
-  // clear background
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#111';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Clear moon canvas
+  moonCtx.clearRect(0, 0, moonCanvas.width, moonCanvas.height);
+  // Subtle night gradient background
+  const grad = moonCtx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+  grad.addColorStop(0, '#0b0b1f');
+  grad.addColorStop(1, '#000');
+  moonCtx.fillStyle = grad;
+  moonCtx.fillRect(0, 0, moonCanvas.width, moonCanvas.height);
 
-  // stars (twinkling)
-  drawStars();
+  // Draw moon disc (dark side)
+  moonCtx.fillStyle = '#2b2b33';
+  moonCtx.beginPath();
+  moonCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+  moonCtx.fill();
 
-  // dark moon disc
-  ctx.fillStyle = '#2b2b33';
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fill();
+  // Illuminated portion – use clipping with an ellipse that represents the terminator
+  const phaseAngle = 2 * Math.PI * f; // 0..2π
+  const waxing = f < 0.5; // true if waxing (right side lit)
+  const cosA = Math.cos(phaseAngle);
+  const rx = Math.abs(cosA) * radius; // horizontal radius of terminator ellipse
 
-  // illuminated portion using ellipse clip
-  const angle = 2 * Math.PI * f; // 0..2π
-  const waxing = f < 0.5; // right side lit when waxing
-  const cosA = Math.cos(angle);
-  const rx = radius * Math.abs(cosA);
+  moonCtx.save();
+  // Clip to the illuminated side
+  moonCtx.beginPath();
+  // Full circle for the lit side
+  moonCtx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
+  // Terminator ellipse
+  moonCtx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing);
+  moonCtx.closePath();
+  moonCtx.clip();
 
-  ctx.fillStyle = '#f0f0f0';
-  ctx.beginPath();
-  // outer arc – half moon silhouette
-  ctx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
-  // terminator ellipse
-  ctx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing);
-  ctx.closePath();
-  ctx.fill();
+  // Fill illuminated portion with a gentle glow
+  const glow = moonCtx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius);
+  glow.addColorStop(0, '#f9f9ff');
+  glow.addColorStop(1, '#c0c0d0');
+  moonCtx.fillStyle = glow;
+  moonCtx.beginPath();
+  moonCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+  moonCtx.fill();
+  moonCtx.restore();
 }
 
 // -----------------------------------------------------
@@ -109,24 +125,32 @@ function handleSlider() {
   updateLabel(offset, targetF);
 }
 
+function resetViewer() {
+  slider.value = 0;
+  handleSlider();
+}
+
 function renderLoop() {
-  // ease currentF toward targetF
+  // Ease currentF toward targetF for smooth animation (cubic easing for a softer feel)
   const diff = targetF - currentF;
-  if (Math.abs(diff) > 0.001) {
-    currentF += diff * 0.1; // easing factor
+  if (Math.abs(diff) > 0.0003) {
+    // cubic ease-out factor
+    const factor = Math.pow(Math.abs(diff), 0.6) * 0.15;
+    currentF += diff > 0 ? factor : -factor;
   } else {
     currentF = targetF;
   }
+  drawStars();
   drawPhase(currentF);
   requestAnimationFrame(renderLoop);
 }
 
-// initial state
-const initOffset = 0;
-slider.value = initOffset;
+// Initial state
+slider.value = 0;
 currentF = targetF = moonAge(new Date());
-updateLabel(initOffset, targetF);
+updateLabel(0, targetF);
 requestAnimationFrame(renderLoop);
 
-// events
+// Events
 slider.addEventListener('input', handleSlider);
+if (resetBtn) resetBtn.addEventListener('click', resetViewer);
