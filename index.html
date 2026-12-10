@@ -8,7 +8,11 @@
 </head>
 <body>
   <h1>moon phases viewer</h1>
-  <canvas id="moonCanvas" width="300" height="300"></canvas>
+  <!-- star field canvas placed behind the moon canvas -->
+  <div class="canvas-wrapper" style="position:relative;width:300px;height:300px;">
+    <canvas id="starCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:1;pointer-events:none; background:transparent;"></canvas>
+    <canvas id="moonCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:2;"></canvas>
+  </div>
   <div class="controls">
     <label for="daySlider">day offset:</label>
     <input type="range" id="daySlider" min="-14" max="14" value="0">
