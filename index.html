@@ -8,27 +8,110 @@
 </head>
 <body>
   <h1>moon phases viewer</h1>
+
   <!-- star field canvas placed behind the moon canvas -->
   <div class="canvas-wrapper" style="position:relative;width:300px;height:300px;">
     <canvas id="starCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:1;pointer-events:none;background:transparent;" title="twinkling stars"></canvas>
     <canvas id="moonCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:2;" title="current moon phase"></canvas>
   </div>
+
   <div class="controls">
     <label for="daySlider" title="move to see different days of the lunar cycle">day offset:</label>
     <input type="range" id="daySlider" min="-14" max="14" value="0" title="slide to change phase">
     <button id="resetBtn" title="reset to today" style="margin-left:10px;">Reset</button>
+    <button id="helpBtn" title="show help" style="margin-left:10px;">Help</button>
   </div>
+
   <div id="phaseLabel" style="margin-top:10px;font-size:1.2rem;" title="shows current phase and illumination"></div>
+
+  <!-- Help overlay -->
+  <div id="helpOverlay" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.8);color:#eee;justify-content:center;align-items:center;z-index:10;">
+    <div style="background:#222;padding:20px;border-radius:8px;max-width:90%;text-align:center;">
+      <h2>How to use</h2>
+      <p>Slide the bar to move forward or backward through the lunar cycle (±14 days). The label shows the phase name and illumination percentage.</p>
+      <p>Click <strong>Reset</strong> to return to today’s phase. Click <strong>Help</strong> again or anywhere outside this box to close.</p>
+      <button id="closeHelp" style="margin-top:10px;">Close</button>
+    </div>
+  </div>
+
   <script src="moon.js"></script>
   <script>
-    // simple reset button behaviour
+    // ---------- reset button ----------
     document.getElementById('resetBtn').addEventListener('click', function() {
-      const slider = document.getElementById('daySlider');
-      slider.value = 0;
-      // trigger input event so moon.js updates immediately
-      const event = new Event('input');
-      slider.dispatchEvent(event);
+      setSliderTarget(0);
     });
+
+    // ---------- help button & overlay ----------
+    const helpBtn = document.getElementById('helpBtn');
+    const helpOverlay = document.getElementById('helpOverlay');
+    const closeHelp = document.getElementById('closeHelp');
+    helpBtn.addEventListener('click', () => helpOverlay.style.display = 'flex');
+    closeHelp.addEventListener('click', () => helpOverlay.style.display = 'none');
+    helpOverlay.addEventListener('click', (e) => {
+      if (e.target === helpOverlay) helpOverlay.style.display = 'none';
+    });
+
+    // ---------- easing for slider ----------
+    const slider = document.getElementById('daySlider');
+    let currentVal = parseInt(slider.value, 10);
+    let targetVal = currentVal;
+    let animating = false;
+    const duration = 300; // ms
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+    function animate() {
+      const start = performance.now();
+      const startVal = currentVal;
+      const delta = targetVal - startVal;
+      function step(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutCubic(progress);
+        const value = Math.round(startVal + delta * eased);
+        if (value !== currentVal) {
+          currentVal = value;
+          slider.value = value;
+          slider.dispatchEvent(new Event('input'));
+          updateLabel();
+        }
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          animating = false;
+        }
+      }
+      requestAnimationFrame(step);
+    }
+    function setSliderTarget(val) {
+      targetVal = val;
+      if (!animating) {
+        animating = true;
+        animate();
+      }
+    }
+    // user drags slider – jump straight to value (no easing) and set target
+    slider.addEventListener('input', function() {
+      currentVal = parseInt(slider.value, 10);
+      targetVal = currentVal;
+      updateLabel();
+    });
+    // also update label on load
+    function updateLabel() {
+      const day = parseInt(slider.value, 10);
+      const phase = (day + 14) / 28; // 0 = new, 0.5 = full
+      const illumination = ((1 - Math.cos(2 * Math.PI * phase)) / 2) * 100;
+      const perc = illumination.toFixed(1);
+      const phaseName = getPhaseName(day);
+      document.getElementById('phaseLabel').textContent = `${phaseName} – ${perc}% illuminated`;
+    }
+    function getPhaseName(day) {
+      const abs = Math.abs(day);
+      if (abs === 0) return 'New Moon';
+      if (abs === 14) return 'Full Moon';
+      if (day > 0) return day > 7 ? 'Waxing Gibbous' : 'Waxing Crescent';
+      return day < -7 ? 'Waning Gibbous' : 'Waning Crescent';
+    }
+    // initialise
+    updateLabel();
   </script>
 </body>
 </html>
