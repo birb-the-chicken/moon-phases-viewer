@@ -1,12 +1,10 @@
 /* moon.js */
-// Wrap everything in an IIFE to avoid polluting global scope
 (function() {
-  // Grab elements
   const moonCanvas = document.getElementById('moonCanvas');
   const starCanvas = document.getElementById('starCanvas');
   const moonCtx = moonCanvas.getContext('2d');
   const starCtx = starCanvas.getContext('2d');
-  const daySlider = document.getElementById('daySlider'); // renamed to avoid duplicate const
+  const daySlider = document.getElementById('daySlider');
   const label = document.getElementById('phaseLabel');
   const resetBtn = document.getElementById('resetBtn');
 
@@ -14,16 +12,13 @@
   const cx = moonCanvas.width / 2;
   const cy = moonCanvas.height / 2;
 
-  // Lunar constants
-  const SYNODIC = 29.530588853; // days per cycle
-  const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14); // known new moon (UTC)
-  const DAY = 86400000; // ms per day
+  const SYNODIC = 29.530588853;
+  const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14);
+  const DAY = 86400000;
 
-  // -----------------------------------------------------
-  // Helpers
   function moonAge(date) {
     const days = (date.getTime() - KNOWN_NEW) / DAY;
-    return ((days % SYNODIC) + SYNODIC) % SYNODIC / SYNODIC; // 0..1
+    return ((days % SYNODIC) + SYNODIC) % SYNODIC / SYNODIC;
   }
 
   function phaseName(f) {
@@ -39,8 +34,6 @@
     return 'new moon';
   }
 
-  // -----------------------------------------------------
-  // Star field (twinkle) – drawn on its own canvas
   const STAR_COUNT = 150;
   const stars = [];
   for (let i = 0; i < STAR_COUNT; i++) {
@@ -64,41 +57,31 @@
     });
   }
 
-  // -----------------------------------------------------
-  // Draw moon for fraction f (0 = new, 1 = new again)
   function drawPhase(f) {
-    // Clear moon canvas
     moonCtx.clearRect(0, 0, moonCanvas.width, moonCanvas.height);
-    // Subtle night gradient background
     const grad = moonCtx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
     grad.addColorStop(0, '#0b0b1f');
     grad.addColorStop(1, '#000');
     moonCtx.fillStyle = grad;
     moonCtx.fillRect(0, 0, moonCanvas.width, moonCanvas.height);
 
-    // Draw moon disc (dark side)
     moonCtx.fillStyle = '#2b2b33';
     moonCtx.beginPath();
     moonCtx.arc(cx, cy, radius, 0, Math.PI * 2);
     moonCtx.fill();
 
-    // Illuminated portion – use clipping with an ellipse that represents the terminator
-    const phaseAngle = 2 * Math.PI * f; // 0..2π
-    const waxing = f < 0.5; // true if waxing (right side lit)
+    const phaseAngle = 2 * Math.PI * f;
+    const waxing = f < 0.5;
     const cosA = Math.cos(phaseAngle);
-    const rx = Math.abs(cosA) * radius; // horizontal radius of terminator ellipse
+    const rx = Math.abs(cosA) * radius;
 
     moonCtx.save();
-    // Clip to the illuminated side
     moonCtx.beginPath();
-    // Full circle for the lit side
     moonCtx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
-    // Terminator ellipse
     moonCtx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing);
     moonCtx.closePath();
     moonCtx.clip();
 
-    // Fill illuminated portion with a gentle glow
     const glow = moonCtx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius);
     glow.addColorStop(0, '#f9f9ff');
     glow.addColorStop(1, '#c0c0d0');
@@ -109,10 +92,8 @@
     moonCtx.restore();
   }
 
-  // -----------------------------------------------------
-  // UI handling & animation loop (continuous for star twinkle)
-  let targetF = 0; // desired phase fraction
-  let currentF = 0; // interpolated phase
+  let targetF = 0;
+  let currentF = 0;
 
   function updateLabel(offset, f) {
     const date = new Date(Date.now() + offset * DAY);
@@ -133,7 +114,6 @@
   }
 
   function renderLoop() {
-    // Ease currentF toward targetF for smooth animation (cubic easing for a softer feel)
     const diff = targetF - currentF;
     if (Math.abs(diff) > 0.0003) {
       const factor = Math.pow(Math.abs(diff), 0.6) * 0.15;
@@ -146,13 +126,11 @@
     requestAnimationFrame(renderLoop);
   }
 
-  // Initial state
   daySlider.value = 0;
   currentF = targetF = moonAge(new Date());
   updateLabel(0, targetF);
   requestAnimationFrame(renderLoop);
 
-  // Events
   daySlider.addEventListener('input', handleSlider);
   if (resetBtn) resetBtn.addEventListener('click', resetViewer);
 })();
