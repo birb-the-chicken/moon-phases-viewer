@@ -10,7 +10,7 @@ const cx = canvas.width / 2;
 const cy = canvas.height / 2;
 
 // the real lunar cycle: 29.53 days from new moon to new moon.
-// a known new moon: 6 january 2000, 18:14 utc. count from there.
+// a known new moon: 6 January 2000, 18:14 UTC.
 const SYNODIC = 29.530588853;
 const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14);
 const DAY = 86400000;
@@ -34,27 +34,60 @@ function phaseName(f) {
   return 'new moon';
 }
 
-// draw the moon for a cycle fraction f (0..1), as seen from the northern half of the earth
+// draw the moon for a cycle fraction f (0..1)
 function drawPhase(f) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // the whole moon, in shadow
+  // background (dark sky)
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // star field (simple twinkle)
+  drawStars();
+
+  // whole moon in shadow
   ctx.fillStyle = '#2b2b33';
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
 
-  // the lit part: one half of the edge, closed off by the terminator (an ellipse)
-  const c = Math.cos(2 * Math.PI * f);
-  const waxing = f < 0.5;       // waxing = lit on the right
-  const gibbous = c < 0;        // more than half lit
-  const rx = radius * Math.abs(c);
+  // lit portion
+  const angle = 2 * Math.PI * f; // 0 = new, π = full
+  const waxing = f < 0.5; // right side lit when waxing
+  const cosA = Math.cos(angle);
+  const rx = radius * Math.abs(cosA);
+
   ctx.fillStyle = '#f0f0f0';
   ctx.beginPath();
+  // start at top of the circle
   ctx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
-  ctx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing ? !gibbous : gibbous);
+  // terminator ellipse
+  ctx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing ? ! (cosA < 0) : (cosA < 0));
   ctx.closePath();
   ctx.fill();
+}
+
+// simple star field with twinkle effect
+const STAR_COUNT = 120;
+const stars = [];
+for (let i = 0; i < STAR_COUNT; i++) {
+  stars.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.5 + 0.5,
+    baseAlpha: Math.random() * 0.6 + 0.2,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+function drawStars() {
+  const time = performance.now() / 1000;
+  stars.forEach(s => {
+    const alpha = s.baseAlpha + 0.3 * Math.sin(time * 2 + s.phase);
+    ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 function show(offset) {
@@ -66,9 +99,35 @@ function show(offset) {
   label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${lit}% lit`;
 }
 
-// initial: today
+// smooth animation when slider moves
+let animationId = null;
+let targetF = 0;
+let currentF = 0;
+function animate() {
+  const diff = targetF - currentF;
+  if (Math.abs(diff) < 0.001) {
+    currentF = targetF;
+    cancelAnimationFrame(animationId);
+    animationId = null;
+    drawPhase(currentF);
+    return;
+  }
+  currentF += diff * 0.1; // ease factor
+  drawPhase(currentF);
+  animationId = requestAnimationFrame(animate);
+}
+
+function handleSlider() {
+  const offset = parseInt(slider.value, 10);
+  const date = new Date(Date.now() + offset * DAY);
+  targetF = moonAge(date);
+  if (!animationId) animationId = requestAnimationFrame(animate);
+  const lit = Math.round((1 - Math.cos(2 * Math.PI * targetF)) / 2 * 100);
+  const when = offset === 0 ? 'today' : (offset > 0 ? '+' : '') + offset + ' days';
+  label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(targetF)}, ${lit}% lit`;
+}
+
+// initial display
 show(0);
 
-slider.addEventListener('input', () => {
-  show(parseInt(slider.value, 10)); // slider ranges -14..+14 days from today
-});
+slider.addEventListener('input', handleSlider);
