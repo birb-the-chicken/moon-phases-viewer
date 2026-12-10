@@ -45,6 +45,7 @@
       phase: Math.random() * Math.PI * 2
     });
   }
+
   function drawStars() {
     starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
     const t = performance.now() / 1000;
@@ -59,17 +60,20 @@
 
   function drawPhase(f) {
     moonCtx.clearRect(0, 0, moonCanvas.width, moonCanvas.height);
+    // background gradient (night sky) – already in CSS but keep dark fill
     const grad = moonCtx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
     grad.addColorStop(0, '#0b0b1f');
     grad.addColorStop(1, '#000');
     moonCtx.fillStyle = grad;
     moonCtx.fillRect(0, 0, moonCanvas.width, moonCanvas.height);
 
+    // base moon disc
     moonCtx.fillStyle = '#2b2b33';
     moonCtx.beginPath();
     moonCtx.arc(cx, cy, radius, 0, Math.PI * 2);
     moonCtx.fill();
 
+    // illuminated part
     const phaseAngle = 2 * Math.PI * f;
     const waxing = f < 0.5;
     const cosA = Math.cos(phaseAngle);
@@ -82,6 +86,7 @@
     moonCtx.closePath();
     moonCtx.clip();
 
+    // subtle glow for the lit side
     const glow = moonCtx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius);
     glow.addColorStop(0, '#f9f9ff');
     glow.addColorStop(1, '#c0c0d0');
@@ -95,11 +100,17 @@
   let targetF = 0;
   let currentF = 0;
 
+  function illuminationPercent(f) {
+    // (1 - cos(phase)) / 2 * 100 gives exact percent lit
+    return ((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
+  }
+
   function updateLabel(offset, f) {
     const date = new Date(Date.now() + offset * DAY);
-    const lit = Math.round((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
+    const lit = illuminationPercent(f);
+    const litStr = lit.toFixed(1).replace(/\.0$/, ''); // drop trailing .0
     const when = offset === 0 ? 'today' : (offset > 0 ? '+' : '') + offset + ' days';
-    label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${lit}% lit`;
+    label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${litStr}% lit`;
   }
 
   function handleSlider() {
@@ -113,11 +124,16 @@
     handleSlider();
   }
 
+  // easing: easeOutQuad for smoother feel
+  function easeOutQuad(t) { return t * (2 - t); }
+
   function renderLoop() {
     const diff = targetF - currentF;
     if (Math.abs(diff) > 0.0003) {
-      const factor = Math.pow(Math.abs(diff), 0.6) * 0.15;
-      currentF += diff > 0 ? factor : -factor;
+      // normalized progress step (0‑1) based on distance
+      const progress = Math.min(1, Math.abs(diff) * 5); // speed factor
+      const eased = easeOutQuad(progress);
+      currentF += (diff > 0 ? eased : -eased) * 0.05; // small step
     } else {
       currentF = targetF;
     }
@@ -126,6 +142,7 @@
     requestAnimationFrame(renderLoop);
   }
 
+  // init
   daySlider.value = 0;
   currentF = targetF = moonAge(new Date());
   updateLabel(0, targetF);
