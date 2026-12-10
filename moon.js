@@ -9,16 +9,16 @@ const radius = 120;
 const cx = canvas.width / 2;
 const cy = canvas.height / 2;
 
-// the real lunar cycle: 29.53 days from new moon to new moon.
-// a known new moon: 6 January 2000, 18:14 UTC.
-const SYNODIC = 29.530588853;
-const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14);
-const DAY = 86400000;
+// lunar constants
+const SYNODIC = 29.530588853; // days per cycle
+const KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14); // known new moon
+const DAY = 86400000; // ms per day
 
-// how far into the cycle we are on a date: 0 = new, 0.5 = full
+// -----------------------------------------------------
+// helpers
 function moonAge(date) {
   const days = (date.getTime() - KNOWN_NEW) / DAY;
-  return ((days % SYNODIC) + SYNODIC) % SYNODIC / SYNODIC;
+  return ((days % SYNODIC) + SYNODIC) % SYNODIC / SYNODIC; // 0..1
 }
 
 function phaseName(f) {
@@ -34,40 +34,8 @@ function phaseName(f) {
   return 'new moon';
 }
 
-// draw the moon for a cycle fraction f (0..1)
-function drawPhase(f) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // background (dark sky)
-  ctx.fillStyle = '#111';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // star field (simple twinkle)
-  drawStars();
-
-  // whole moon in shadow
-  ctx.fillStyle = '#2b2b33';
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fill();
-
-  // lit portion
-  const angle = 2 * Math.PI * f; // 0 = new, π = full
-  const waxing = f < 0.5; // right side lit when waxing
-  const cosA = Math.cos(angle);
-  const rx = radius * Math.abs(cosA);
-
-  ctx.fillStyle = '#f0f0f0';
-  ctx.beginPath();
-  // start at top of the circle
-  ctx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
-  // terminator ellipse
-  ctx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing ? ! (cosA < 0) : (cosA < 0));
-  ctx.closePath();
-  ctx.fill();
-}
-
-// simple star field with twinkle effect
+// -----------------------------------------------------
+// star field (twinkle)
 const STAR_COUNT = 120;
 const stars = [];
 for (let i = 0; i < STAR_COUNT; i++) {
@@ -90,6 +58,42 @@ function drawStars() {
   });
 }
 
+// -----------------------------------------------------
+// draw moon for fraction f (0 = new, 1 = new again)
+function drawPhase(f) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // sky background
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // stars
+  drawStars();
+
+  // full moon disc in shadow colour
+  ctx.fillStyle = '#2b2b33';
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // lit part – using ellipse to cut the disc
+  const angle = 2 * Math.PI * f; // 0..2π
+  const waxing = f < 0.5; // true when right side lit
+  const cosA = Math.cos(angle);
+  const rx = radius * Math.abs(cosA);
+
+  ctx.fillStyle = '#f0f0f0';
+  ctx.beginPath();
+  // outer arc – start at top, go half way depending on waxing
+  ctx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2, !waxing);
+  // terminator ellipse – draws the curved edge of illumination
+  ctx.ellipse(cx, cy, rx, radius, 0, Math.PI / 2, -Math.PI / 2, waxing);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// -----------------------------------------------------
+// UI handling
 function show(offset) {
   const date = new Date(Date.now() + offset * DAY);
   const f = moonAge(date);
@@ -99,7 +103,6 @@ function show(offset) {
   label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${lit}% lit`;
 }
 
-// smooth animation when slider moves
 let animationId = null;
 let targetF = 0;
 let currentF = 0;
@@ -112,7 +115,7 @@ function animate() {
     drawPhase(currentF);
     return;
   }
-  currentF += diff * 0.1; // ease factor
+  currentF += diff * 0.1; // easing factor
   drawPhase(currentF);
   animationId = requestAnimationFrame(animate);
 }
@@ -127,7 +130,6 @@ function handleSlider() {
   label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(targetF)}, ${lit}% lit`;
 }
 
-// initial display
+// initial load
 show(0);
-
 slider.addEventListener('input', handleSlider);
