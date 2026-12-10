@@ -10,14 +10,25 @@
   <h1>moon phases viewer</h1>
   <!-- star field canvas placed behind the moon canvas -->
   <div class="canvas-wrapper" style="position:relative;width:300px;height:300px;">
-    <canvas id="starCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:1;pointer-events:none; background:transparent;"></canvas>
-    <canvas id="moonCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:2;"></canvas>
+    <canvas id="starCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:1;pointer-events:none;background:transparent;" title="twinkling stars"></canvas>
+    <canvas id="moonCanvas" width="300" height="300" style="position:absolute;top:0;left:0;z-index:2;" title="current moon phase"></canvas>
   </div>
   <div class="controls">
-    <label for="daySlider">day offset:</label>
-    <input type="range" id="daySlider" min="-14" max="14" value="0">
+    <label for="daySlider" title="move to see different days of the lunar cycle">day offset:</label>
+    <input type="range" id="daySlider" min="-14" max="14" value="0" title="slide to change phase">
+    <button id="resetBtn" title="reset to today" style="margin-left:10px;">Reset</button>
   </div>
-  <div id="phaseLabel" style="margin-top:10px;font-size:1.2rem;"></div>
+  <div id="phaseLabel" style="margin-top:10px;font-size:1.2rem;" title="shows current phase and illumination"></div>
   <script src="moon.js"></script>
+  <script>
+    // simple reset button behaviour
+    document.getElementById('resetBtn').addEventListener('click', function() {
+      const slider = document.getElementById('daySlider');
+      slider.value = 0;
+      // trigger input event so moon.js updates immediately
+      const event = new Event('input');
+      slider.dispatchEvent(event);
+    });
+  </script>
 </body>
 </html>
