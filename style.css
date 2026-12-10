@@ -86,6 +86,7 @@ input[type="range"]::-moz-range-track {
   height: 6px;
   background: #555;
   border-radius: 3px;
+  border: none;
 }
 
 input[type="range"]::-moz-range-thumb {
@@ -94,11 +95,18 @@ input[type="range"]::-moz-range-thumb {
   background: #ccc;
   border: none;
   border-radius: 50%;
+  box-shadow: 0 0 2px rgba(0,0,0,0.5);
   transition: background 0.2s;
 }
 
 input[type="range"]::-moz-range-thumb:hover {
   background: #fff;
+}
+
+/* Ensure the track is visible in Firefox when disabled or focused */
+input[type="range"]:focus::-moz-range-track {
+  outline: none;
+  background: #666;
 }
 
 /* Hide default Firefox focus outline */
