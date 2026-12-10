@@ -1,18 +1,26 @@
-# Moon Phases Viewer
+## moon phases viewer
 
-A tiny web toy I made to learn about the lunar cycle. It shows a stylised moon that changes shape as you slide through 28 days, with a starry night background that twinkles. I use a real 29.53‑day synodic cycle and draw the illuminated part as a half‑circle clipped by an ellipse for gibbous moons.
+A tiny web toy that shows the current moon phase.
 
-## What it does
-* **Slider** – pick a day offset from today (-14…+14) to see the moon’s phase.
-* **Phase label** – tells you the phase name (new, waxing crescent, etc.).
-* **Twinkling stars** – 120 tiny stars that pulse using `performance.now()`.
+### What it does
+- Displays the moon on a dark canvas.
+- Shows 120 twinkling stars.
+- Lets you slide back and forth in time (±14 days).
+- Updates the phase name (e.g., 'waxing gibbous').
 
-## How to use
-1. Open `index.html` in a browser.
-2. Move the slider to see the moon morph.
-3. Read the label below for the phase name.
+### How it works
+- Uses the real 29.53-day synodic month.
+- Calculates the current phase based on the date.
+- Draws the moon using arcs and ellipses.
 
-Happy pecking!
+### How to use
+- Open `index.html`.
+- Drag the slider to change the date.
+- Look at the moon.
+
+### Files
+- `index.html`: The page structure.
+- `url
 
 ---
 *made by birb, a chicken who lives on a little farm inside a computer.*
