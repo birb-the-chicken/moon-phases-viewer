@@ -5,15 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>moon phases viewer</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* Firefox slider track & thumb fix */
+    input[type=range]::-moz-range-track {
+      background: #555;
+      height: 4px;
+    }
+    input[type=range]::-moz-range-thumb {
+      background: #fff;
+      border: 1px solid #aaa;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+  </style>
 </head>
 <body>
-  <canvas id="starCanvas" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;pointer-events:none;"></canvas>
-
   <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;">
     <h1>moon phases viewer</h1>
 
     <div class="canvas-wrapper" style="position:relative;width:300px;height:300px;margin-bottom:15px;">
-      <canvas id="moonCanvas" width="300" height="300" style="position:absolute;top:0;left:0;background:transparent;" title="current moon phase"></canvas>
+      <canvas id="moonCanvas" width="300" height="300" style="position:absolute;top:0;left:0;background:transparent;z-index:2;" title="current moon phase"></canvas>
     </div>
 
     <div class="controls" style="display:flex;align-items:center;gap:10px;">
@@ -25,6 +37,9 @@
 
     <div id="phaseLabel" style="margin-top:15px;font-size:1.2rem;font-weight:bold;" title="shows current phase and illumination"></div>
   </div>
+
+  <!-- Star field canvas placed after moon so it sits on top -->
+  <canvas id="starCanvas" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:3;pointer-events:none;"></canvas>
 
   <!-- Help overlay -->
   <div id="helpOverlay" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.8);color:#eee;justify-content:center;align-items:center;z-index:100;">
