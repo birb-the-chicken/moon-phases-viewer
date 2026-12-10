@@ -17,18 +17,21 @@ body {
   justify-content: flex-start;
   min-height: 100vh;
   padding-top: 20px;
+  overflow-x: hidden;
 }
 
 h1 {
   margin-bottom: 20px;
   font-size: 1.8rem;
   text-transform: capitalize;
+  letter-spacing: 0.5px;
 }
 
 canvas {
-  background-color: #222;
+  background-color: #000; /* dark sky for stars */
   border: 2px solid #444;
   border-radius: 8px;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
 }
 
 .controls {
@@ -41,8 +44,70 @@ canvas {
 
 input[type="range"] {
   width: 200px;
+  -webkit-appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  background: #555;
+  border-radius: 3px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #ccc;
+  border-radius: 50%;
+  margin-top: -4px; /* center thumb */
+  transition: background 0.2s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  background: #fff;
 }
 
 label {
   color: #ccc;
+}
+
+#phaseLabel {
+  margin-top: 10px;
+  font-size: 1.2rem;
+  text-align: center;
+  color: #ddd;
+}
+
+/* Star field overlay – simple CSS animation */
+.star-field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.star {
+  position: absolute;
+  background: white;
+  width: 1px;
+  height: 1px;
+  opacity: 0.8;
+  border-radius: 50%;
+  animation: twinkle 2s infinite ease-in-out alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.3; transform: scale(0.8); }
+  to   { opacity: 0.9; transform: scale(1.2); }
+}
+
+/* Ensure canvas sits above star field so stars don’t cover the moon */
+canvas {
+  position: relative;
+  z-index: 2;
 }
