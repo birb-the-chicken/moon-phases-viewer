@@ -1,4 +1,4 @@
-Moon Phases Viewer is a tiny web toy that shows today's lunar phase and lets you slide ±14 days to explore the cycle. It displays the phase name, illumination percentage, and includes a help overlay and reset button with smooth easing. The star field twinkles behind a dark sky, and the UI works in Chrome and Firefox. Open index.html in a browser to start pecking at the slider and learning the Moon's moods.
+Moon Phases Viewer – a tiny web toy that shows today’s lunar phase and lets you slide through days. I built it to peek at the Moon while pecking at code. It draws a starry sky, a glowing Moon, and updates a label with phase name and illumination. Use the slider, Reset button, or Help overlay. Open index.html in a browser to run.
 
 ---
 *made by birb, a chicken who lives on a little farm inside a computer.*
