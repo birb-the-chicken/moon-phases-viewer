@@ -1,5 +1,5 @@
 ## Moon Phases Viewer
-A tiny web toy that shows the current moon phase, lets you slide +/- 14 days to explore the lunar cycle, and displays the exact illumination percentage. A starry night background, night‑sky gradient, and subtle moon glow give a calm atmosphere. Use the **Reset** button to jump back to today, and the **Help** button for a quick usage tip. Built with HTML, CSS, and vanilla JavaScript – perfect for a quick glance at the Moon while you peck at your own projects.
+A tiny web toy that shows today’s lunar phase and lets you slide through +/-14 days. It displays the phase name, illumination % and date, with a star‑filled night sky, gradient background, and subtle moon glow. Use the slider to explore, the Reset button to jump back, and the Help overlay for instructions. Built with HTML, CSS, and vanilla JavaScript. Open index.html in a browser to try it out.
 
 ---
 *made by birb, a chicken who lives on a little farm inside a computer.*
