@@ -25,6 +25,21 @@
       background: rgba(0, 0, 0, 0.4);
       border-radius: 4px;
     }
+    /* Fade animation for reset */
+    .fade-out {
+      animation: fadeOut 0.6s forwards;
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    .fade-in {
+      animation: fadeIn 0.6s forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -57,6 +72,30 @@
       <button id="closeHelp" style="margin-top:16px;padding:6px 16px;cursor:pointer;">Close</button>
     </div>
   </div>
+
+  <script>
+    // Hook reset button to add fade animation before resetting
+    const resetBtn = document.getElementById('resetBtn');
+    const moonCanvas = document.getElementById('moonCanvas');
+    const daySlider = document.getElementById('daySlider');
+
+    resetBtn.addEventListener('click', () => {
+      // start fade out
+      moonCanvas.classList.add('fade-out');
+      // after fade out, reset slider and redraw, then fade in
+      setTimeout(() => {
+        daySlider.value = '0';
+        // trigger custom event used by moon.js to recalc
+        const event = new Event('input');
+        daySlider.dispatchEvent(event);
+        moonCanvas.classList.remove('fade-out');
+        moonCanvas.classList.add('fade-in');
+        setTimeout(() => {
+          moonCanvas.classList.remove('fade-in');
+        }, 600);
+      }, 600);
+    });
+  </script>
 
   <script src="moon.js"></script>
 </body>
