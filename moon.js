@@ -7,13 +7,60 @@
   const daySlider = document.getElementById('daySlider');
   const label = document.getElementById('phaseLabel');
   const resetBtn = document.getElementById('resetBtn');
+  const helpBtn = document.getElementById('helpBtn');
+  const helpModal = document.getElementById('helpModal');
+  const closeHelpBtn = document.getElementById('closeHelpBtn');
+
+  // Create tooltip element for illumination
+  const tooltip = document.createElement('div');
+  tooltip.className = 'illum-tooltip';
+  tooltip.style.position = 'absolute';
+  tooltip.style.display = 'none';
+  tooltip.style.background = 'rgba(20, 20, 35, 0.9)';
+  tooltip.style.border = '1px solid #77a';
+  tooltip.style.padding = '4px 8px';
+  tooltip.style.borderRadius = '4px';
+  tooltip.style.fontSize = '0.8rem';
+  tooltip.style.color = '#fff';
+  tooltip.style.zIndex = '10';
+  tooltip.style.pointerEvents = 'none';
+  document.body.appendChild(tooltip);
 
   // Ensure label stays on top of star canvas and has a solid background
-  label.style.position = 'relative';
-  label.style.zIndex = '5';
-  label.style.background = 'rgba(0,0,0,0.6)';
-  label.style.padding = '4px 8px';
-  label.style.borderRadius = '4px';
+  if (label) {
+    label.style.position = 'relative';
+    label.style.zIndex = '5';
+    label.style.background = 'rgba(0,0,0,0.6)';
+    label.style.padding = '4px 8px';
+    label.style.borderRadius = '4px';
+    label.style.cursor = 'help';
+    
+    label.addEventListener('mouseenter', (e) => {
+      tooltip.textContent = 'Illumination percentage measures how much of the moon\'s visible disk is lit by the Sun.';
+      tooltip.style.display = 'block';
+      const rect = label.getBoundingClientRect();
+      tooltip.style.left = rect.left + 'px';
+      tooltip.style.top = (rect.bottom + 6) + 'px';
+    });
+    label.addEventListener('mouseleave', () => {
+      tooltip.style.display = 'none';
+    });
+  }
+
+  // Help modal controls
+  function openHelp() {
+    if (helpModal) helpModal.style.display = 'flex';
+  }
+  function closeHelp() {
+    if (helpModal) helpModal.style.display = 'none';
+  }
+  if (helpBtn) helpBtn.addEventListener('click', openHelp);
+  if (closeHelpBtn) closeHelpBtn.addEventListener('click', closeHelp);
+  if (helpModal) {
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) closeHelp();
+    });
+  }
 
   function resizeStarCanvas() {
     starCanvas.width = window.innerWidth;
@@ -116,19 +163,36 @@
     const lit = illuminationPercent(f);
     const litStr = lit.toFixed(1).replace(/\.0$/, '');
     const when = offset === 0 ? 'today' : (offset > 0 ? '+' : '') + offset + ' days';
-    label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${litStr}% lit`;
+    if (label) {
+      label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${litStr}% lit`;
+    }
   }
 
   function handleSlider() {
-    // Ensure we always get a valid integer, defaulting to 0 if parsing fails.
     const offset = parseInt(daySlider.value, 10) || 0;
     targetF = moonAge(new Date(Date.now() + offset * DAY));
     updateLabel(offset, targetF);
   }
 
+  let isResetting = false;
   function resetViewer() {
-    daySlider.value = 0;
-    handleSlider();
+    if (daySlider) {
+      daySlider.value = 0;
+      targetF = moonAge(new Date());
+      updateLabel(0, targetF);
+    }
+    if (moonCanvas && !isResetting) {
+      isResetting = true;
+      moonCanvas.style.transition = 'opacity 0.25s ease-out';
+      moonCanvas.style.opacity = '0.3';
+      setTimeout(() => {
+        moonCanvas.style.transition = 'opacity 0.35s ease-in';
+        moonCanvas.style.opacity = '1';
+        setTimeout(() => {
+          isResetting = false;
+        }, 350);
+      }, 250);
+    }
   }
 
   function easeOutQuad(t) { return t * (2 - t); }
@@ -147,7 +211,6 @@
     requestAnimationFrame(renderLoop);
   }
 
-  // Initialise slider attributes to guarantee proper range.
   if (daySlider) {
     daySlider.min = -15;
     daySlider.max = 15;
@@ -155,11 +218,10 @@
     daySlider.value = 0;
   }
 
-  daySlider.value = 0;
   currentF = targetF = moonAge(new Date());
   updateLabel(0, targetF);
   requestAnimationFrame(renderLoop);
 
-  daySlider.addEventListener('input', handleSlider);
+  if (daySlider) daySlider.addEventListener('input', handleSlider);
   if (resetBtn) resetBtn.addEventListener('click', resetViewer);
 })();
