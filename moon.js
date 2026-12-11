@@ -8,6 +8,13 @@
   const label = document.getElementById('phaseLabel');
   const resetBtn = document.getElementById('resetBtn');
 
+  // Ensure label stays on top of star canvas and has a solid background
+  label.style.position = 'relative';
+  label.style.zIndex = '5';
+  label.style.background = 'rgba(0,0,0,0.6)';
+  label.style.padding = '4px 8px';
+  label.style.borderRadius = '4px';
+
   function resizeStarCanvas() {
     starCanvas.width = window.innerWidth;
     starCanvas.height = window.innerHeight;
@@ -113,7 +120,8 @@
   }
 
   function handleSlider() {
-    const offset = parseInt(daySlider.value, 10);
+    // Ensure we always get a valid integer, defaulting to 0 if parsing fails.
+    const offset = parseInt(daySlider.value, 10) || 0;
     targetF = moonAge(new Date(Date.now() + offset * DAY));
     updateLabel(offset, targetF);
   }
@@ -137,6 +145,14 @@
     drawStars();
     drawPhase(currentF);
     requestAnimationFrame(renderLoop);
+  }
+
+  // Initialise slider attributes to guarantee proper range.
+  if (daySlider) {
+    daySlider.min = -15;
+    daySlider.max = 15;
+    daySlider.step = 1;
+    daySlider.value = 0;
   }
 
   daySlider.value = 0;
