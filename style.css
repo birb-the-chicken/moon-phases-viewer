@@ -63,7 +63,7 @@ input[type="range"] {
 
 input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
-  background: #555;
+  background: #777; /* brighter for contrast against dark sky */
   border-radius: 3px;
 }
 
@@ -84,7 +84,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 /* Slider styling – Firefox */
 input[type="range"]::-moz-range-track {
   height: 6px;
-  background: #555;
+  background: #777; /* brighter for contrast */
   border-radius: 3px;
   border: none;
 }
@@ -106,7 +106,7 @@ input[type="range"]::-moz-range-thumb:hover {
 /* Ensure the track is visible in Firefox when disabled or focused */
 input[type="range"]:focus::-moz-range-track {
   outline: none;
-  background: #666;
+  background: #888; /* slightly lighter on focus */
 }
 
 /* Hide default Firefox focus outline */
@@ -123,6 +123,9 @@ label {
   font-size: 1.2rem;
   text-align: center;
   color: #ddd;
+  background: rgba(0, 0, 0, 0.4);
+  padding: 4px 8px;
+  border-radius: 6px;
 }
 
 /* Star field overlay – simple CSS animation */
