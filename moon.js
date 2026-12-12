@@ -26,16 +26,17 @@
   tooltip.style.pointerEvents = 'none';
   document.body.appendChild(tooltip);
 
-  // Ensure label stays on top of star canvas and has a solid background
+  // Ensure label stays on top of star canvas with subtle translucent styling
   if (label) {
     label.style.position = 'relative';
     label.style.zIndex = '5';
-    label.style.background = 'rgba(0,0,0,0.6)';
-    label.style.padding = '4px 8px';
-    label.style.borderRadius = '4px';
+    label.style.background = 'rgba(15, 20, 40, 0.75)';
+    label.style.border = '1px solid rgba(120, 140, 200, 0.3)';
+    label.style.padding = '6px 12px';
+    label.style.borderRadius = '6px';
     label.style.cursor = 'help';
     
-    label.addEventListener('mouseenter', (e) => {
+    label.addEventListener('mouseenter', () => {
       tooltip.textContent = 'Illumination percentage measures how much of the moon\'s visible disk is lit by the Sun.';
       tooltip.style.display = 'block';
       const rect = label.getBoundingClientRect();
@@ -99,8 +100,8 @@
   const stars = [];
   for (let i = 0; i < STAR_COUNT; i++) {
     stars.push({
-      x: Math.random() * starCanvas.width,
-      y: Math.random() * starCanvas.height,
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
       r: Math.random() * 1.2 + 0.3,
       baseAlpha: Math.random() * 0.5 + 0.2,
       phase: Math.random() * Math.PI * 2
@@ -112,7 +113,7 @@
     const t = performance.now() / 1000;
     stars.forEach(s => {
       const alpha = s.baseAlpha + 0.25 * Math.sin(t * 2 + s.phase);
-      starCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+      starCtx.fillStyle = `rgba(255,255,255,${Math.max(0, Math.min(1, alpha)).toFixed(2)})`;
       starCtx.beginPath();
       starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       starCtx.fill();
@@ -151,6 +152,8 @@
     moonCtx.restore();
   }
 
+  let targetOffset = 0;
+  let currentOffset = 0;
   let targetF = 0;
   let currentF = 0;
 
@@ -159,28 +162,31 @@
   }
 
   function updateLabel(offset, f) {
-    const date = new Date(Date.now() + offset * DAY);
+    const date = new Date(Date.now() + Math.round(offset) * DAY);
     const lit = illuminationPercent(f);
     const litStr = lit.toFixed(1).replace(/\.0$/, '');
-    const when = offset === 0 ? 'today' : (offset > 0 ? '+' : '') + offset + ' days';
+    const roundOff = Math.round(offset);
+    const when = roundOff === 0 ? 'today' : (roundOff > 0 ? '+' : '') + roundOff + ' days';
     if (label) {
       label.textContent = `${when} (${date.toLocaleDateString()}): ${phaseName(f)}, ${litStr}% lit`;
     }
   }
 
   function handleSlider() {
-    const offset = parseInt(daySlider.value, 10) || 0;
-    targetF = moonAge(new Date(Date.now() + offset * DAY));
-    updateLabel(offset, targetF);
+    targetOffset = parseFloat(daySlider.value) || 0;
+    targetF = moonAge(new Date(Date.now() + targetOffset * DAY));
+    updateLabel(targetOffset, targetF);
   }
 
   let isResetting = false;
   function resetViewer() {
+    targetOffset = 0;
     if (daySlider) {
       daySlider.value = 0;
-      targetF = moonAge(new Date());
-      updateLabel(0, targetF);
     }
+    targetF = moonAge(new Date());
+    updateLabel(0, targetF);
+
     if (moonCanvas && !isResetting) {
       isResetting = true;
       moonCanvas.style.transition = 'opacity 0.25s ease-out';
@@ -195,17 +201,22 @@
     }
   }
 
-  function easeOutQuad(t) { return t * (2 - t); }
-
   function renderLoop() {
-    const diff = targetF - currentF;
-    if (Math.abs(diff) > 0.0003) {
-      const progress = Math.min(1, Math.abs(diff) * 5);
-      const eased = easeOutQuad(progress);
-      currentF += (diff > 0 ? eased : -eased) * 0.05;
+    // Smooth spring/critically damped easing for continuous slider interaction
+    const diffF = targetF - currentF;
+    if (Math.abs(diffF) > 0.0001) {
+      currentF += diffF * 0.14;
     } else {
       currentF = targetF;
     }
+
+    const diffOff = targetOffset - currentOffset;
+    if (Math.abs(diffOff) > 0.01) {
+      currentOffset += diffOff * 0.14;
+    } else {
+      currentOffset = targetOffset;
+    }
+
     drawStars();
     drawPhase(currentF);
     requestAnimationFrame(renderLoop);
@@ -219,6 +230,7 @@
   }
 
   currentF = targetF = moonAge(new Date());
+  targetOffset = currentOffset = 0;
   updateLabel(0, targetF);
   requestAnimationFrame(renderLoop);
 
